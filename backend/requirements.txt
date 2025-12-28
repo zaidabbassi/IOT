@@ -1,0 +1,28 @@
+# Solar Energy Forecasting API - Backend Requirements
+
+# Core Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+
+# Machine Learning
+xgboost==2.0.3
+numpy==1.24.3
+
+# HTTP Client
+httpx==0.26.0
+
+# PVGIS and Solar Calculations
+pvlib==0.10.3
+pandas==2.0.3
+timezonefinder==6.2.0
+pytz==2023.3
+
+# Logging and Configuration
+python-dotenv==1.0.0
+
+# Development Tools (optional)
+pytest==7.4.3
+pytest-asyncio==0.23.3
+black==23.12.1
+flake8==7.0.0
