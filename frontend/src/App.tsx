@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import axios from 'axios';
 import 'leaflet/dist/leaflet.css';
 
@@ -19,11 +19,56 @@ let DefaultIcon = L.icon({
 
 L.Marker.prototype.options.icon = DefaultIcon;
 
+// Define min and max widths to prevent the sidebar from breaking
+const MIN_WIDTH = 300;
+const MAX_WIDTH = 800;
+
 function App() {
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [forecastData, setForecastData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(400); // Default width
+  const [isResizing, setIsResizing] = useState(false);
+
+  // 1. Start Resizing
+  const startResizing = useCallback(() => {
+    setIsResizing(true);
+  }, []);
+
+  // 2. Stop Resizing
+  const stopResizing = useCallback(() => {
+    setIsResizing(false);
+  }, []);
+
+  // 3. Handle Mouse Move (Calculate new width)
+  const resize = useCallback(
+    (mouseMoveEvent: MouseEvent) => {
+      if (isResizing) {
+        // Calculate new width based on mouse X position from the right
+        const newWidth = window.innerWidth - mouseMoveEvent.clientX;
+        
+        // Enforce limits
+        if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
+          setSidebarWidth(newWidth);
+        }
+      }
+    },
+    [isResizing]
+  );
+
+  // 4. Attach global event listeners
+  useEffect(() => {
+    if (isResizing) {
+      window.addEventListener("mousemove", resize);
+      window.addEventListener("mouseup", stopResizing);
+    }
+
+    return () => {
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
+    };
+  }, [isResizing, resize, stopResizing]);
 
   const handleLocationSelect = (lat: number, lng: number) => {
     console.log('Location selected:', { lat, lng });
@@ -91,10 +136,25 @@ function App() {
         {/* Map Container - Takes remaining space */}
         <div className="flex-1 relative">
           <Map onLocationSelect={handleLocationSelect} />
+          
+          {/* Transparent overlay to prevent Map capturing mouse events while resizing */}
+          {isResizing && (
+            <div className="absolute inset-0 z-[9999] cursor-col-resize bg-transparent" />
+          )}
         </div>
+
+        {/* DRAG HANDLE */}
+        <div
+          onMouseDown={startResizing}
+          className={`w-1 cursor-col-resize hover:bg-blue-500 transition-colors z-50
+            ${isResizing ? 'bg-blue-600' : 'bg-gray-200'}`}
+        />
         
-        {/* Sidebar Panel - Fixed width, always visible */}
-        <div className="w-96 flex-shrink-0 border-l border-gray-300">
+        {/* SIDEBAR WRAPPER */}
+        <div 
+          style={{ width: sidebarWidth, flexShrink: 0 }} 
+          className="h-full relative flex flex-col border-l border-gray-300"
+        >
           <SidebarPanel
             selectedLocation={selectedLocation}
             forecastData={forecastData}
